@@ -174,13 +174,14 @@ private:
     bool pullShaped (Voice&, const Impulse&, float* const* dest, int n);
     void stepShaper (Shaper&);
     int takePart();
+    void storePart (int index); // from `work`
     float* part (int index) { return pool.get() + (size_t) index * (size_t) partSize; }
     void renderRoom (const float* in, float* outL, float* outR, int n, float seconds);
 
     double sr = 48000.0;
     int blockSize = 1024, partSize = 2050;
     std::unique_ptr<juce::dsp::FFT> fft;
-    std::vector<float> work;
+    std::vector<float> work, product;
     juce::HeapBlock<float> pool;
     std::vector<int> freeParts;
     std::array<std::vector<float>, numFilters> tickShape; // a click through each low-pass

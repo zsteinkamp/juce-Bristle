@@ -9,6 +9,22 @@ constexpr float lowestCutoff = 200.0f, highestCutoff = 20000.0f;
 constexpr float levelJitter = 0.3f;
 constexpr double soundSpeed = 343.0;
 
+// Complex y += a * b, where each holds n real parts and then n imaginary ones.
+// This is where nearly all the time goes. With the parts kept apart and the
+// pointers marked as separate, every compiler does several bins at once;
+// interleaved, MSVC may not.
+void addProduct (float* __restrict y, const float* __restrict a, const float* __restrict b, int n)
+{
+    float* __restrict yi = y + n;
+    const float* __restrict ai = a + n;
+    const float* __restrict bi = b + n;
+    for (int i = 0; i < n; ++i)
+    {
+        y[i] += a[i] * b[i] - ai[i] * bi[i];
+        yi[i] += a[i] * bi[i] + ai[i] * b[i];
+    }
+}
+
 float gaussian (juce::Random& r)
 {
     return std::sqrt (-2.0f * std::log (1.0f - r.nextFloat())) * std::cos (juce::MathConstants<float>::twoPi * r.nextFloat());
@@ -79,6 +95,7 @@ void Engine::prepare (double sampleRate)
     partSize = 2 * (blockSize + 1); // complex bins of a transform twice the block
     fft = std::make_unique<juce::dsp::FFT> (order + 1);
     work.assign ((size_t) blockSize * 4, 0.0f);
+    product.assign ((size_t) partSize, 0.0f);
     pool.calloc ((size_t) poolParts * (size_t) partSize); // only touched pages use memory
     freeParts.clear();
     freeParts.reserve (poolParts);
@@ -192,6 +209,16 @@ int Engine::takePart()
     const int i = freeParts.back();
     freeParts.pop_back();
     return i;
+}
+
+void Engine::storePart (int index)
+{
+    float* p = part (index);
+    for (int i = 0; i < partSize / 2; ++i)
+    {
+        p[i] = work[(size_t) i * 2];
+        p[i + partSize / 2] = work[(size_t) i * 2 + 1];
+    }
 }
 
 void Engine::endVoice (Voice& v)
@@ -441,7 +468,6 @@ void Engine::nextBlock (Voice& v, Stream& st, const Impulse& imp)
 {
     const int m = st.block++;
     st.read = 0;
-    const auto bytes = (size_t) partSize * sizeof (float);
 
     if (m < st.numImpulseParts)
     {
@@ -465,7 +491,7 @@ void Engine::nextBlock (Voice& v, Stream& st, const Impulse& imp)
         const int p = takePart();
         st.impulse[(size_t) m] = p;
         if (p >= 0)
-            std::memcpy (part (p), work.data(), bytes);
+            storePart (p);
     }
 
     // The next stretch of the train.
@@ -496,7 +522,7 @@ void Engine::nextBlock (Voice& v, Stream& st, const Impulse& imp)
                 std::copy_n (st.carry[b].begin(), blockSize, work.begin());
                 std::fill (work.begin() + blockSize, work.end(), 0.0f);
                 fft->performRealOnlyForwardTransform (work.data(), true);
-                std::memcpy (part (index), work.data(), bytes);
+                storePart (index);
             }
             auto& c = st.carry[b];
             std::copy (c.begin() + blockSize, c.end(), c.begin());
@@ -509,6 +535,7 @@ void Engine::nextBlock (Voice& v, Stream& st, const Impulse& imp)
     for (int b = 0; b < numBuses; ++b)
     {
         std::fill (work.begin(), work.end(), 0.0f);
+        std::fill (product.begin(), product.end(), 0.0f);
         bool any = false;
         for (int p = juce::jmax (0, m - st.lastTrainPart); p < juce::jmin (m + 1, st.numImpulseParts); ++p)
         {
@@ -516,17 +543,17 @@ void Engine::nextBlock (Voice& v, Stream& st, const Impulse& imp)
             if (x < 0 || h < 0)
                 continue;
             any = true;
-            const float* a = part (x);
-            const float* c = part (h);
-            float* y = work.data();
-            for (int i = 0; i < partSize; i += 2)
-            {
-                y[i] += a[i] * c[i] - a[i + 1] * c[i + 1];
-                y[i + 1] += a[i] * c[i + 1] + a[i + 1] * c[i];
-            }
+            addProduct (product.data(), part (x), part (h), partSize / 2);
         }
         if (any)
+        {
+            for (int i = 0; i < partSize / 2; ++i)
+            {
+                work[(size_t) i * 2] = product[(size_t) i];
+                work[(size_t) i * 2 + 1] = product[(size_t) (i + partSize / 2)];
+            }
             fft->performRealOnlyInverseTransform (work.data());
+        }
         for (int i = 0; i < blockSize; ++i)
         {
             st.out[b][(size_t) i] = work[(size_t) i] + st.tail[b][(size_t) i];
