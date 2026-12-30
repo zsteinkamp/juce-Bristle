@@ -3,10 +3,12 @@
 #include "Impulse.h"
 
 #include <juce_core/juce_core.h>
-#include <juce_dsp/juce_dsp.h>
 
 #include <array>
+#include <memory>
 #include <vector>
+
+struct PFFFT_Setup;
 
 // One stroke's settings, after modulation.
 struct StrokeSettings
@@ -174,15 +176,19 @@ private:
     bool pullShaped (Voice&, const Impulse&, float* const* dest, int n);
     void stepShaper (Shaper&);
     int takePart();
-    void storePart (int index); // from `work`
-    float* part (int index) { return pool.get() + (size_t) index * (size_t) partSize; }
+    int transformWork(); // `work` into a new part, -1 if there's no room
+    float* part (int index) { return pool + (size_t) index * (size_t) partSize; }
     void renderRoom (const float* in, float* outL, float* outR, int n, float seconds);
 
     double sr = 48000.0;
-    int blockSize = 1024, partSize = 2050;
-    std::unique_ptr<juce::dsp::FFT> fft;
-    std::vector<float> work, product;
-    juce::HeapBlock<float> pool;
+    int blockSize = 1024, partSize = 2048;
+    struct FreeSetup
+    {
+        void operator() (PFFFT_Setup*) const;
+    };
+    std::unique_ptr<PFFFT_Setup, FreeSetup> fft;
+    juce::HeapBlock<float> memory;
+    float *work = nullptr, *product = nullptr, *scratch = nullptr, *pool = nullptr; // all in `memory`, aligned for SIMD
     std::vector<int> freeParts;
     std::array<std::vector<float>, numFilters> tickShape; // a click through each low-pass
     int longestTick = 0;

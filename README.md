@@ -92,4 +92,4 @@ The built-in sounds are public domain; sources are in [SAMPLES.md](SAMPLES.md).
 
 ## License
 
-GPLv3, see [LICENSE](LICENSE). JUCE is used under the AGPLv3.
+GPLv3, see [LICENSE](LICENSE). JUCE is used under the AGPLv3, and [PFFFT](https://bitbucket.org/jpommier/pffft) under the FFTPACK license (see `ThirdParty/pffft/pffft.h`).

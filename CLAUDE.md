@@ -6,6 +6,7 @@ VST3/AU/Standalone instrument (C++17, CMake, JUCE via FetchContent, tag in `BR_J
 
 - A note is a train of ticks convolved with the impulse. Each tick is a click through the low-pass for its distance, scaled for its place, so filtering and placing cost nothing per sample. **Don't go back to one sample-reading voice per impulse:** that took 228% of a core for 6,000 hand bells; this takes 1.6%.
 - The whole train is known at note-on, so each block of the partitioned convolution is computed at once: no latency. Each stream works in bursts of `blockSize`; Scatter uses 12 streams (one pitch each) with staggered block starts.
+- The FFT is PFFFT (`ThirdParty/pffft`) on every platform. JUCE's own is fast only on Apple; its fallback made Scatter use 70-100% of a core on Windows.
 - Spectra live in a preallocated pool (`poolParts`). When it runs low, the oldest note is faded. Nothing allocates on the audio thread.
 - `strokeGain` keeps loudness even across impulses, counts and spreads, using the impulse's spectrum and the arrival distribution's characteristic function. Low frequencies add up in step (with Thump), highs add like noise.
 - Arrival times are a skew-normal with its PEAK at 0, so Skew reshapes a stroke without moving it.

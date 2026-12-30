@@ -1,6 +1,7 @@
 #include "../Source/PluginEditor.h"
 
 #include <iostream>
+#include <pffft.h>
 
 // BristleTests                    every check
 // BristleTests Timing             one section, so they can run side by side
@@ -511,6 +512,7 @@ int main (int argc, char** argv)
     }
     if (section ("Speed", " (share of one core, playing 8 notes a second)"))
     {
+    check (pffft_simd_size() == 4, "the FFT uses SIMD");
     struct Load { int impulse, count, spread, scatter; bool moving = false; };
     for (auto [impulse, count, spread, scatter, moving] : { Load { 0, 1500, 14, 0 }, Load { 5, 1500, 14, 0 }, Load { 14, 1500, 14, 0 }, Load { 14, 6000, 14, 0 },
                                                     Load { 14, 6000, 14, 3 }, Load { 14, 6000, 500, 0 }, Load { 14, 6000, 500, 3 },

@@ -38,13 +38,18 @@ juce_add_plugin(Bristle
   AU_MAIN_TYPE kAudioUnitType_MusicDevice
 )
 
+# https://bitbucket.org/jpommier/pffft (67a4a6a), unmodified
+add_library(pffft STATIC ThirdParty/pffft/pffft.c)
+target_include_directories(pffft PUBLIC ThirdParty/pffft)
+set_target_properties(pffft PROPERTIES POSITION_INDEPENDENT_CODE ON)
+
 set(BR_SOURCES Source/Impulse.cpp Source/Engine.cpp Source/PluginProcessor.cpp Source/PluginEditor.cpp)
 set(BR_DEFS JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0)
 
 target_sources(Bristle PRIVATE ${BR_SOURCES})
 target_compile_definitions(Bristle PUBLIC ${BR_DEFS})
 target_link_libraries(Bristle
-  PRIVATE BristleData juce::juce_audio_utils juce::juce_dsp
+  PRIVATE BristleData pffft juce::juce_audio_utils juce::juce_dsp
   PUBLIC juce::juce_recommended_config_flags juce::juce_recommended_lto_flags juce::juce_recommended_warning_flags
 )
 
@@ -55,4 +60,4 @@ if(MSVC)
   target_link_options(BristleTests PRIVATE /STACK:67108864) # it keeps whole processors on the stack
 endif()
 target_compile_definitions(BristleTests PRIVATE JUCE_MODAL_LOOPS_PERMITTED=1 JucePlugin_Name="Bristle" ${BR_DEFS})
-target_link_libraries(BristleTests PRIVATE BristleData juce::juce_audio_utils juce::juce_dsp juce::juce_recommended_config_flags)
+target_link_libraries(BristleTests PRIVATE BristleData pffft juce::juce_audio_utils juce::juce_dsp juce::juce_recommended_config_flags)
