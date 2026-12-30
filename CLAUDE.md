@@ -27,6 +27,7 @@ VST3/AU/Standalone instrument (C++17, CMake, JUCE via FetchContent, tag in `BR_J
 - `make install` builds, then installs to `~/Library/Audio/Plug-Ins`; `make clean` uninstalls (it leaves `build/` alone).
 - `BristleTests` runs every check; `BristleTests Timing` runs one section, so sections can run side by side. Run `Speed` alone. `BristleTests Export <folder>` writes a WAV per impulse and `ui.png`.
 - AU: `auval -v aumu Brsl Zstk`.
+- About (`AboutPanel`) copies the M4L devices' about window (via `../juce-SimulScrub`), but as an overlay in the plug-in window, so it can't hide behind the DAW. `UpdateCheck` reads `https://plugins.steinkamp.us/version/juce-Bristle`, which only changes when the site syncs: **after a release, run `make sync` on the site or nobody is told about it.** The devices' usage ping isn't copied.
 - CI (`.github/workflows/build.yml`) builds and tests macOS and Windows on every push; a `v*` tag publishes a GitHub Release. Versions are the release date without leading zeros (`2026.12.29`): set `project(... VERSION)` in `CMakeLists.txt`, then tag `v2026.12.29`. Speed is reported there but can't fail the build.
 - Installers: `installer/macos/build-pkg.sh <version>` and `installer/windows/Bristle.iss` (Inno Setup). Both unsigned. `make clean` also removes what the macOS installer put in `/Library` (asks for sudo).
 - The picture in the README is `ui.png` from `BristleTests Export`, copied to `docs/bristle.png`.

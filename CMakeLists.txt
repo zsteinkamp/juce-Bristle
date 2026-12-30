@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(Bristle VERSION 2026.12.29)
+project(Bristle VERSION 2026.12.30)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -17,8 +17,8 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(JUCE)
 
-file(GLOB BR_IMPULSES CONFIGURE_DEPENDS Resources/impulses/*.wav)
-juce_add_binary_data(BristleData SOURCES ${BR_IMPULSES})
+file(GLOB BR_RESOURCES CONFIGURE_DEPENDS Resources/impulses/*.wav Resources/about/*)
+juce_add_binary_data(BristleData SOURCES ${BR_RESOURCES})
 
 juce_add_plugin(Bristle
   COMPANY_NAME "Zack Steinkamp"
@@ -43,8 +43,9 @@ add_library(pffft STATIC ThirdParty/pffft/pffft.c)
 target_include_directories(pffft PUBLIC ThirdParty/pffft)
 set_target_properties(pffft PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
-set(BR_SOURCES Source/Impulse.cpp Source/Engine.cpp Source/PluginProcessor.cpp Source/PluginEditor.cpp)
-set(BR_DEFS JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0)
+set(BR_SOURCES Source/Impulse.cpp Source/Engine.cpp Source/PluginProcessor.cpp Source/PluginEditor.cpp
+  Source/AboutPanel.cpp Source/UpdateCheck.cpp)
+set(BR_DEFS BR_VERSION="${PROJECT_VERSION}" JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0)
 
 target_sources(Bristle PRIVATE ${BR_SOURCES})
 target_compile_definitions(Bristle PUBLIC ${BR_DEFS})

@@ -437,6 +437,11 @@ int main (int argc, char** argv)
     }
     if (section ("Robustness", ""))
     {
+    check (isNewerVersion ("2027.1.3", "2026.12.29") && isNewerVersion ("2026.12.30", "2026.12.29") && isNewerVersion ("2026.12.29.1", "2026.12.29"), "a later version is an update");
+    check (! isNewerVersion ("2026.12.29", "2026.12.29") && ! isNewerVersion ("2026.9.30", "2026.12.29"), "the same or an earlier one isn't");
+    check (! isNewerVersion ("", "2026.12.29") && ! isNewerVersion ("<html>9999</html>", "2026.12.29"), "a broken answer isn't an update");
+    { UpdateCheck updates; updates.start(); } // closing the song mid-check must not hang or crash
+    check (true, "a check can be abandoned");
     {
         BristleProcessor p;
         const auto a = hit (p, 60, 1.0f, 1.0, 512), b = hit (p, 60, 1.0f, 1.0, 37);
@@ -571,6 +576,21 @@ int main (int argc, char** argv)
         png.deleteFile();
         juce::FileOutputStream stream (png);
         juce::PNGImageFormat().writeImageToStream (image, stream);
+        for (auto* version : { BR_VERSION, "2020.1.1" }) // needs the network; prints, doesn't judge
+        {
+            UpdateCheck updates (version);
+            AboutPanel about (updates);
+            about.setBounds (editor->getLocalBounds());
+            about.open();
+            for (int i = 0; i < 50 && updates.getStatus() == UpdateCheck::Status::checking; ++i)
+                juce::Thread::sleep (100);
+            about.refresh();
+            std::cout << "  " << version << ": status " << (int) updates.getStatus() << ", latest " << updates.getLatest() << std::endl;
+            const auto file = dir.getChildFile ("about-" + juce::String (version) + ".png");
+            file.deleteFile();
+            juce::FileOutputStream out (file);
+            juce::PNGImageFormat().writeImageToStream (about.createComponentSnapshot (about.getLocalBounds(), true, 2.0f), out);
+        }
         for (int i = 0; i < (int) factoryImpulses().size(); ++i)
         {
             p.loadFactory (i);

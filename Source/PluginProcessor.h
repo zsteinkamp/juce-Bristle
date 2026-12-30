@@ -1,5 +1,6 @@
 #pragma once
 
+#include "UpdateCheck.h"
 #include "Engine.h"
 
 #include <juce_audio_processors/juce_audio_processors.h>
@@ -100,6 +101,7 @@ public:
     void getStateInformation (juce::MemoryBlock&) override;
     void setStateInformation (const void*, int) override;
 
+    juce::SharedResourcePointer<UpdateCheck> updates; // one for every Bristle in the song
     juce::AudioProcessorValueTreeState apvts;
 
     // --- Impulse (message thread) ---

@@ -77,6 +77,10 @@ Channel 1 plays and bends every note, as on an ordinary keyboard. Channels 2 to 
 
 **Glide Range** has to match the controller, usually 48. At 0, gliding doesn't bend but still modulates. **Bend Range** is the pitch wheel's.
 
+## Updates
+
+**About**, at the bottom left, shows your version and links to the website. Bristle asks the website for the latest version once when you first open its window, and again each time you open About. It sends nothing about you or your music. When there's a newer version, the button says **Update available**.
+
 ## Building
 
 Needs CMake 3.22+ and a C++17 compiler (Xcode on macOS, Visual Studio 2022 on Windows). JUCE is downloaded at configure time.
@@ -93,7 +97,7 @@ make install                                          # macOS: VST3 + AU into ~/
 GitHub Actions builds macOS (universal) and Windows on every push. Pushing a tag also publishes a release with the installers and zipped plug-ins:
 
 ```sh
-git tag v2026.12.29 && git push origin v2026.12.29
+git tag v2026.12.30 && git push origin v2026.12.30
 ```
 
 ## Credits

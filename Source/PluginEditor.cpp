@@ -23,6 +23,8 @@ BristleLookAndFeel::BristleLookAndFeel()
     setColour (juce::Slider::textBoxOutlineColourId, juce::Colours::transparentBlack);
     setColour (juce::Label::textColourId, dim);
     setColour (juce::ComboBox::textColourId, text);
+    setColour (juce::TextButton::textColourOffId, text);
+    setColour (juce::TextButton::textColourOnId, juce::Colours::black);
     setColour (juce::ComboBox::arrowColourId, dim);
     setColour (juce::PopupMenu::backgroundColourId, panel);
     setColour (juce::PopupMenu::textColourId, text);
@@ -85,6 +87,14 @@ void BristleLookAndFeel::drawToggleButton (juce::Graphics& g, juce::ToggleButton
     g.setFont (font (12.0f));
     g.drawText (b.getButtonText(), area, juce::Justification::centred);
 }
+
+void BristleLookAndFeel::drawButtonBackground (juce::Graphics& g, juce::Button& b, const juce::Colour&, bool over, bool)
+{
+    g.setColour (b.getToggleState() ? accent : panel.brighter (over ? 0.25f : 0.12f));
+    g.fillRoundedRectangle (b.getLocalBounds().toFloat(), 4.0f);
+}
+
+juce::Font BristleLookAndFeel::getTextButtonFont (juce::TextButton&, int) { return font (12.0f); }
 
 void BristleLookAndFeel::drawComboBox (juce::Graphics& g, int w, int h, bool, int, int, int, int, juce::ComboBox& box)
 {
@@ -325,7 +335,7 @@ void CloudView::paint (juce::Graphics& g)
 
 //==============================================================================
 BristleEditor::BristleEditor (BristleProcessor& p)
-    : AudioProcessorEditor (p), proc (p), list (p), impulseView (p), cloud (p)
+    : AudioProcessorEditor (p), proc (p), list (p), impulseView (p), cloud (p), about (*p.updates)
 {
     setLookAndFeel (&look);
     addAndMakeVisible (list);
@@ -405,6 +415,12 @@ BristleEditor::BristleEditor (BristleProcessor& p)
         addAndMakeVisible (k.name);
     }
 
+    aboutButton.onClick = [this] { about.open(); };
+    addAndMakeVisible (aboutButton);
+    addChildComponent (about);
+    if (proc.updates->getStatus() == UpdateCheck::Status::idle)
+        proc.updates->start(); // once per session; opening About checks again
+
     sendLookAndFeelChange(); // the sliders built their value boxes before they had this look
     setSize (editorWidth, editorHeight);
     startTimerHz (30);
@@ -415,7 +431,11 @@ BristleEditor::~BristleEditor() { setLookAndFeel (nullptr); }
 void BristleEditor::resized()
 {
     auto area = getLocalBounds().reduced (margin);
-    list.setBounds (area.removeFromLeft (listWidth));
+    about.setBounds (getLocalBounds());
+    auto side = area.removeFromLeft (listWidth);
+    aboutButton.setBounds (side.removeFromBottom (24));
+    side.removeFromBottom (10);
+    list.setBounds (side);
     area.removeFromLeft (margin);
 
     impulseView.setBounds (area.removeFromTop (100));
@@ -488,6 +508,11 @@ void BristleEditor::timerCallback()
     }
     cloud.refresh();
     showModulation();
+    const bool newer = proc.updates->getStatus() == UpdateCheck::Status::available;
+    aboutButton.setButtonText (newer ? "Update available" : "About");
+    aboutButton.setToggleState (newer, juce::dontSendNotification);
+    if (about.isVisible())
+        about.refresh();
     // Nothing can land early without look-ahead.
     knobs[kEarly].setAlpha (lookAhead.getToggleState() ? 1.0f : 0.4f);
     names[kEarly].setAlpha (lookAhead.getToggleState() ? 1.0f : 0.4f);

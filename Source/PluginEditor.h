@@ -1,5 +1,6 @@
 #pragma once
 
+#include "AboutPanel.h"
 #include "PluginProcessor.h"
 
 #include <juce_audio_utils/juce_audio_utils.h>
@@ -10,6 +11,8 @@ public:
     BristleLookAndFeel();
     void drawRotarySlider (juce::Graphics&, int x, int y, int w, int h, float pos, float start, float end, juce::Slider&) override;
     void drawLinearSlider (juce::Graphics&, int x, int y, int w, int h, float pos, float, float, juce::Slider::SliderStyle, juce::Slider&) override;
+    void drawButtonBackground (juce::Graphics&, juce::Button&, const juce::Colour&, bool over, bool down) override;
+    juce::Font getTextButtonFont (juce::TextButton&, int) override;
     void drawToggleButton (juce::Graphics&, juce::ToggleButton&, bool, bool) override;
     void drawComboBox (juce::Graphics&, int w, int h, bool, int, int, int, int, juce::ComboBox&) override;
     juce::Font getComboBoxFont (juce::ComboBox&) override;
@@ -117,6 +120,8 @@ private:
     // After every slider: an attachment must be destroyed before the slider it's on.
     std::vector<std::unique_ptr<APVTS::SliderAttachment>> sliderAttachments;
     std::unique_ptr<juce::FileChooser> chooser;
+    juce::TextButton aboutButton { "About" };
+    AboutPanel about;
     juce::TooltipWindow tooltips { this, 700 };
     void showModulation();
     int seenImpulse = -1;
