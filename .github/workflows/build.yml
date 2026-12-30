@@ -1,0 +1,108 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: macOS
+            os: macos-latest
+            configure: -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
+          - name: Windows
+            os: windows-latest
+            configure: ""
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure
+        run: cmake -S . -B build ${{ matrix.configure }}
+
+      - name: Build
+        run: cmake --build build --config Release --parallel
+
+      - name: Test
+        shell: bash
+        run: |
+          T=./build/BristleTests_artefacts/Release/BristleTests
+          pids=()
+          for t in Impulses Level Timing Space Notes Expression Robustness; do
+            $T $t > "test-$t.log" 2>&1 & pids+=($!)
+          done
+          failed=0
+          for p in "${pids[@]}"; do wait "$p" || failed=1; done
+          cat test-*.log
+          exit $failed
+
+      - name: Speed (for information, shared runners vary)
+        shell: bash
+        continue-on-error: true
+        run: ./build/BristleTests_artefacts/Release/BristleTests Speed
+
+      - name: Version
+        shell: bash
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            echo "VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+          else
+            echo "VERSION=0.0.${GITHUB_RUN_NUMBER}-dev" >> "$GITHUB_ENV"
+          fi
+
+      - name: Package (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          mkdir -p dist
+          ditto -c -k --keepParent build/Bristle_artefacts/Release/VST3/Bristle.vst3 dist/Bristle-$VERSION-macOS-VST3.zip
+          ditto -c -k --keepParent build/Bristle_artefacts/Release/AU/Bristle.component dist/Bristle-$VERSION-macOS-AU.zip
+          installer/macos/build-pkg.sh "$VERSION"
+
+      - name: Package (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Compress-Archive -Path build/Bristle_artefacts/Release/VST3/Bristle.vst3 -DestinationPath "dist/Bristle-$env:VERSION-Windows-VST3.zip"
+          $findIscc = { Get-ChildItem "${env:ProgramFiles(x86)}\Inno Setup *\ISCC.exe", "$env:ProgramFiles\Inno Setup *\ISCC.exe" -ErrorAction SilentlyContinue | Select-Object -First 1 }
+          $iscc = & $findIscc
+          if (-not $iscc) { choco install innosetup -y --no-progress | Out-Null; $iscc = & $findIscc }
+          & $iscc.FullName "/DAppVersion=$env:VERSION" installer\windows\Bristle.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Bristle-${{ matrix.name }}
+          path: |
+            dist/*.zip
+            dist/*.pkg
+            dist/*.exe
+
+  release:
+    name: Release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/*.pkg
+            dist/*.exe
+            dist/*.zip
+          generate_release_notes: true
