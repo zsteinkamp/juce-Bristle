@@ -10,7 +10,7 @@ Built with [JUCE](https://juce.com). Formats: VST3 (macOS and Windows), AU (macO
 
 ## Download and install
 
-Get the latest installer from the [Releases page](../../releases).
+Get the latest installer from the [Releases page](https://github.com/zsteinkamp/juce-Bristle/releases).
 
 - **macOS 11 or newer:** open `Bristle-<version>-macOS.pkg`. It installs the VST3 and the Audio Unit (click **Customize** to choose one). The installer isn't notarized, so macOS refuses to open it at first. Go to **System Settings → Privacy & Security**, scroll down, and click **Open Anyway** next to the Bristle message.
 - **Windows (64-bit):** run `Bristle-<version>-Windows-Setup.exe`. It installs the VST3. The installer isn't code-signed, so SmartScreen may say "Windows protected your PC". Click **More info → Run anyway**. Uninstall from Settings → Apps.
@@ -55,7 +55,15 @@ Then rescan plug-ins in your DAW. Bristle is an instrument, listed under **Zack 
 
 ## MPE
 
-Bristle always listens for MPE, so there is nothing to turn on in the plug-in. Channel 1 plays and bends every note, as on an ordinary keyboard. Channels 2 to 16 carry one finger each. (In Live, turn on MPE for the plug-in on its device.)
+Bristle always listens for MPE, so there is nothing to turn on in the plug-in itself.
+
+### Turn on MPE in Ableton Live
+
+Live doesn't know that a VST3 plug-in supports MPE, so you have to tell it. Right-click Bristle's title bar in the device view and choose **Enable MPE Mode**. "MPE" then appears in the title bar. To have it on every time you add Bristle, choose **Save as Default Configuration** from the same menu afterwards.
+
+<img src="docs/enable-mpe.png" width="301" alt="The menu on Bristle's title bar in Live, with Enable MPE Mode checked">
+
+### What each finger does
 
 | Finger | Source | At first |
 | --- | --- | --- |
@@ -64,6 +72,8 @@ Bristle always listens for MPE, so there is nothing to turn on in the plug-in. C
 | Slide | Slide, 0 in the middle | Low-pass, +50% |
 | Glide | Glide, 100% at an octave | Bends the note's pitch |
 | Lift | Lift, set when the finger leaves | Nothing |
+
+Channel 1 plays and bends every note, as on an ordinary keyboard. Channels 2 to 16 carry one finger each.
 
 **Glide Range** has to match the controller, usually 48. At 0, gliding doesn't bend but still modulates. **Bend Range** is the pitch wheel's.
 
@@ -88,8 +98,8 @@ git tag v1.0.0 && git push origin v1.0.0
 
 ## Credits
 
-The built-in sounds are public domain; sources are in [SAMPLES.md](SAMPLES.md).
+The built-in sounds are public domain; sources are in [SAMPLES.md](https://github.com/zsteinkamp/juce-Bristle/blob/main/SAMPLES.md).
 
 ## License
 
-GPLv3, see [LICENSE](LICENSE). JUCE is used under the AGPLv3, and [PFFFT](https://bitbucket.org/jpommier/pffft) under the FFTPACK license (see `ThirdParty/pffft/pffft.h`).
+GPLv3, see [LICENSE](https://github.com/zsteinkamp/juce-Bristle/blob/main/LICENSE). JUCE is used under the AGPLv3, and [PFFFT](https://bitbucket.org/jpommier/pffft) under the FFTPACK license (see `ThirdParty/pffft/pffft.h`).
