@@ -93,7 +93,7 @@ make install                                          # macOS: VST3 + AU into ~/
 GitHub Actions builds macOS (universal) and Windows on every push. Pushing a tag also publishes a release with the installers and zipped plug-ins:
 
 ```sh
-git tag v1.0.0 && git push origin v1.0.0
+git tag v2026.12.29 && git push origin v2026.12.29
 ```
 
 ## Credits
