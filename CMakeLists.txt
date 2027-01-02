@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(Bristle VERSION 2026.12.30)
+project(Bristle VERSION 2027.1.1)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -53,6 +53,17 @@ target_link_libraries(Bristle
   PRIVATE BristleData pffft juce::juce_audio_utils juce::juce_dsp
   PUBLIC juce::juce_recommended_config_flags juce::juce_recommended_lto_flags juce::juce_recommended_warning_flags
 )
+
+# JUCE signs the bundles, then writes moduleinfo.json into the VST3, which breaks
+# the signature, and Live refuses to load it. So sign again as the last step.
+if(APPLE)
+  foreach(format VST3 AU)
+    add_custom_command(TARGET Bristle_${format} POST_BUILD
+      COMMAND codesign --force --sign - "$<TARGET_BUNDLE_DIR:Bristle_${format}>"
+      COMMAND codesign --verify --strict "$<TARGET_BUNDLE_DIR:Bristle_${format}>"
+      VERBATIM)
+  endforeach()
+endif()
 
 # Offline checks: ./build/BristleTests_artefacts/Release/BristleTests [section]
 juce_add_console_app(BristleTests PRODUCT_NAME "BristleTests")

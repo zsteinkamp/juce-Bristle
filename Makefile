@@ -12,6 +12,7 @@ build:
 	cmake --build build --config Release --parallel
 
 install: build
+	codesign --verify --strict $(BUILT)/VST3/$(PLUGIN).vst3 $(BUILT)/AU/$(PLUGIN).component
 	mkdir -p $(USER_PLUGINS)/VST3 $(USER_PLUGINS)/Components
 	rsync -a --delete $(BUILT)/VST3/$(PLUGIN).vst3 $(USER_PLUGINS)/VST3/
 	rsync -a --delete $(BUILT)/AU/$(PLUGIN).component $(USER_PLUGINS)/Components/

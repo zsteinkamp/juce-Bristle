@@ -26,6 +26,7 @@ component_pkg() {
 
   mkdir -p "$root"
   ditto "$bundle" "$root/$name"
+  codesign --verify --strict "$root/$name" # Live refuses a plug-in whose signature is broken
 
   # Without this, Installer "relocates" the update to wherever it finds an
   # existing copy of the bundle (e.g. a build folder) instead of $dest.
